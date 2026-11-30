@@ -806,7 +806,7 @@ pub(crate) mod tests {
             &serde_json::json!({
                 "_sd": undisclosed,
                 "vct": "urn:eudi:pid:1",
-                "iss": "https://localhost.emobix.co.uk:9443/test/a/asdk-vci-verifier-test-asdk-598",
+                "iss": "https://localhost.emobix.co.uk:9443/test/a/vci-verifier-test",
                 "cnf": { "jwk": keys.holder.to_public() },
                 "exp": exp,
                 "iat": iat

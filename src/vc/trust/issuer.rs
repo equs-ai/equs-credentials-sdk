@@ -1612,7 +1612,7 @@ mod tests {
                 &header,
                 &serde_json::json!({
                     "vct": vct,
-                    "iss": "https://localhost.emobix.co.uk:9443/test/a/asdk-vci-verifier-test-asdk-598",
+                    "iss": "https://localhost.emobix.co.uk:9443/test/a/vci-verifier-test",
                     "cnf": { "jwk": keys.holder.to_public() },
                     "exp": now + 3600,
                     "iat": now - 60
