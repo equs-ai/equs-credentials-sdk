@@ -3212,7 +3212,8 @@ dependencies = [
 [[package]]
 name = "equs-openid4vp"
 version = "0.1.2"
-source = "git+https://github.com/equs-ai/openid4vp.git?rev=229a00f8243f0ce05c3b81d50099caa304c379bb#229a00f8243f0ce05c3b81d50099caa304c379bb"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0067380a44832c98f9097d414ec993d81dd457d1e96cc11d23db0d87a3d99389"
 dependencies = [
  "anyhow",
  "async-trait",
