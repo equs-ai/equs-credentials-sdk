@@ -30,6 +30,7 @@ import {
   AUTH_REQUEST,
   AUTH_REQUEST_WITH_FAKE_VCT,
   AUTH_REQUEST_JWT,
+  AUTH_REQUEST_JWT_WITH_WALLET_NONCE,
   AUTH_REQUEST_WITH_DIRECT_POST_JWT,
   PRESENTATION_SUBMISSION,
   STATE,
@@ -134,7 +135,7 @@ describe("OID4VP Holder: ", () => {
       return {
         statusCode: 200,
         headers: { "content-type": "application/oauth-authz-req+jwt" },
-        body: AUTH_REQUEST_JWT,
+        body: AUTH_REQUEST_JWT_WITH_WALLET_NONCE,
       };
     });
 

@@ -477,7 +477,7 @@ import Testing
 		self.http["/request"] = { request in
 			let body = request.body ?? "<invalid body>"
 			#expect(body.contains("some_nonce"))
-			return MockHttpRouter.ok(Oid4vpHolderTestConstants.authRequestJwt, contentType: "application/oauth-authz-req+jwt")
+			return MockHttpRouter.ok(Oid4vpHolderTestConstants.authRequestJwtWithWalletNonce, contentType: "application/oauth-authz-req+jwt")
 		}
 
 		let actual: AuthorizationRequest = try await self.holder.getAuthorizationRequest(
@@ -1145,11 +1145,15 @@ static let presentationDefinitionWithFakeConstraints = """
 		payloadJson: #"{"response_type":"vp_token","state":"1d8b0d93-86e8-4135-87d4-524bb0500bf3","response_mode":"direct_post","nonce":"F3vbCyXV4Bkj-RConeiG1iKdA5XuaEHHaycOICINu2M","client_metadata":\#(clientMetadata),"client_id":"\#(verifierClientId)","dcql_query":\#(identityDcqlQuery),"response_uri":"http://localhost:9001/response","verifier_info":[{"format":"jwt","data":"\#(verifierInfoJwt)","credential_ids":["Identity-1"]}]}"#,
 		role: .verifier
 	)
-	static let authRequestJwt: String = try! fixtureJws(
-		headerJson: #"{"alg":"ES256","kid":"\#(Fixtures.didKeyUrl(.verifier))","typ":"application/oauth-authz-req+jwt"}"#,
-		payloadJson: #"{"response_type":"vp_token","state":"1d8b0d93-86e8-4135-87d4-524bb0500bf3","transaction_data":["\#(transactionData)"],"response_mode":"direct_post","nonce":"F3vbCyXV4Bkj-RConeiG1iKdA5XuaEHHaycOICINu2M","client_metadata":{"vp_formats_supported":{"dc+sd-jwt":{"sd-jwt_alg_values":["EdDSA","ES256"],"kb-jwt_alg_values":["EdDSA","ES256"]}},"jwks":{"keys":[{"use":"enc","alg":"ES256","kid":"5QsdgXUGuH:P256:","kty":"EC","crv":"P-256","x":"Cb_uJhiPN7H9KXdQN4PQN0uWC6LmEwIz4j03wX1rBAw","y":"yEZ8-uX5hGhCuN9NrIz4ShNH0T1y4fQts5siiCH0Q7w"}]},"encrypted_response_enc_values_supported":["A128GCM","A128CBC-HS256"],"subject_syntax_types_supported":["did:key"]},"client_id":"\#(verifierClientId)","presentation_definition":{"id":"1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed","input_descriptors":[{"id":"Identity-1","constraints":{"fields":[{"path":["$.vct"],"filter":{"type":"string","const":"https://credentials.example.com/identity_credential"},"predicate":null,"intent_to_retain":false},{"path":["$.name"],"optional":true,"predicate":null,"intent_to_retain":false}]},"name":"Identity VC","purpose":"We want an identity","format":{"dc+sd-jwt":{"sd-jwt_alg_values":["ES256","EdDSA"],"kb-jwt_alg_values":["ES256","EdDSA"]}}}]},"response_uri":"http://localhost:9001/response"}"#,
-		role: .verifier
-	)
+	static let authRequestJwt: String = makeAuthRequestJwt()
+	static let authRequestJwtWithWalletNonce: String = makeAuthRequestJwt(extraClaims: #","wallet_nonce":"some_nonce""#)
+	static func makeAuthRequestJwt(extraClaims: String = "") -> String {
+		try! fixtureJws(
+			headerJson: #"{"alg":"ES256","kid":"\#(Fixtures.didKeyUrl(.verifier))","typ":"application/oauth-authz-req+jwt"}"#,
+			payloadJson: #"{"response_type":"vp_token","state":"1d8b0d93-86e8-4135-87d4-524bb0500bf3","transaction_data":["\#(transactionData)"],"response_mode":"direct_post","nonce":"F3vbCyXV4Bkj-RConeiG1iKdA5XuaEHHaycOICINu2M","client_metadata":{"vp_formats_supported":{"dc+sd-jwt":{"sd-jwt_alg_values":["EdDSA","ES256"],"kb-jwt_alg_values":["EdDSA","ES256"]}},"jwks":{"keys":[{"use":"enc","alg":"ES256","kid":"5QsdgXUGuH:P256:","kty":"EC","crv":"P-256","x":"Cb_uJhiPN7H9KXdQN4PQN0uWC6LmEwIz4j03wX1rBAw","y":"yEZ8-uX5hGhCuN9NrIz4ShNH0T1y4fQts5siiCH0Q7w"}]},"encrypted_response_enc_values_supported":["A128GCM","A128CBC-HS256"],"subject_syntax_types_supported":["did:key"]},"client_id":"\#(verifierClientId)","presentation_definition":{"id":"1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed","input_descriptors":[{"id":"Identity-1","constraints":{"fields":[{"path":["$.vct"],"filter":{"type":"string","const":"https://credentials.example.com/identity_credential"},"predicate":null,"intent_to_retain":false},{"path":["$.name"],"optional":true,"predicate":null,"intent_to_retain":false}]},"name":"Identity VC","purpose":"We want an identity","format":{"dc+sd-jwt":{"sd-jwt_alg_values":["ES256","EdDSA"],"kb-jwt_alg_values":["ES256","EdDSA"]}}}]},"response_uri":"http://localhost:9001/response"\#(extraClaims)}"#,
+			role: .verifier
+		)
+	}
 	static let sdJwtPayload: String = try! fixtureSdJwt(
 		headerJson: #"{"typ":"dc+sd-jwt","alg":"ES256","kid":"\#(Fixtures.didKeyUrl(.issuer))"}"#,
 		claimsJson: #"{"sub":"\#(Fixtures.didKey(.holder))","vct":"https://credentials.example.com/identity_credential","iat":1760606075,"_sd_alg":"sha-256","iss":"\#(Fixtures.didKey(.issuer))","exp":2075966075,"nbf":1760606075,"cnf":{"jwk":\#(Fixtures.publicJwk(.holder))}}"#,
