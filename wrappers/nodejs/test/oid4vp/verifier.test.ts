@@ -791,7 +791,8 @@ async function verifyJweWithCustomKms(
   const innerKms = new InMemKms();
   const kms: Kms = {
     create: (kt: KeyType) => innerKms.create(kt),
-    get: (kid: string) => innerKms.get(kid),
+    get: async (kid: string) =>
+      innerKms.get(kid === "ecdsa-kid" ? await innerKms.create(KeyType.P256) : kid),
     getByPublicKey: (pk: Uint8Array) => innerKms.getByPublicKey(pk),
     ...(decrypt ? { decrypt } : {}),
   };
