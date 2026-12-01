@@ -24,6 +24,7 @@ import {
   X509Variant,
   TransactionDataItem,
   TransactionDataResponse,
+  VpInternalError,
   VpProtocolError,
   WalletMetadata,
   FixtureKey,
@@ -766,7 +767,59 @@ describe("OID4VP Verifier: ", () => {
 
     expect(kms.decryptCalledWith).toEqual(auth_response.jwe);
   });
+
+  it("surfaces the reason when the custom KMS decrypt callback rejects", async () => {
+    const err = await verifyJweWithCustomKms(async () => {
+      throw new Error("Invalid JWE parameters: apu");
+    });
+
+    expect(err.code).toEqual(VpInternalError.AuthorizationResponseDecryption);
+    expect(err.message).toContain("Invalid JWE parameters: apu");
+  });
+
+  it("surfaces the reason when the custom KMS has no decrypt callback", async () => {
+    const err = await verifyJweWithCustomKms(undefined);
+
+    expect(err.code).toEqual(VpInternalError.AuthorizationResponseDecryption);
+    expect(err.message).toContain("without a `decrypt` callback");
+  });
 });
+
+async function verifyJweWithCustomKms(
+  decrypt: ((jwe: string) => Promise<Record<string, any>>) | undefined,
+): Promise<EqusSdkError> {
+  const innerKms = new InMemKms();
+  const kms: Kms = {
+    create: (kt: KeyType) => innerKms.create(kt),
+    get: (kid: string) => innerKms.get(kid),
+    getByPublicKey: (pk: Uint8Array) => innerKms.getByPublicKey(pk),
+    ...(decrypt ? { decrypt } : {}),
+  };
+  const { keyMetadata } = await createDidAndKeyMetadata(kms);
+  const verifier = await new OID4VPVerifierBuilder(
+    kms,
+    new LocalNonceHandler(),
+    keyMetadata,
+    ClientId.fromDid("did:key:zDnaeagvW2eDWc2yVw7B98ovcJ8jddn7T9Mh3y5Vikys6y4kX"),
+  )
+    .withHttpClient(ReqwestHttpClient.insecure())
+    .build();
+  const session: _PresentationSession = {
+    nonce: "n-07kSJUQNwlPISE3jc8QxEia2MHTqewM3WyVx-4XlM",
+    resolvedPresentationQuery: {
+      presentation_definition: PRESENTATION_QUERY.presentation_definition,
+      dcql_query: PRESENTATION_QUERY.dcql_query,
+    },
+    authorizationRequestJwt: "",
+  };
+
+  const error = await verifier
+    .verifyPresentation({ type: AuthorizationResponseType.Jwe, jwe: AUTH_RESPONSE_JWE }, session, {})
+    .then(() => undefined)
+    .catch((e: Error) => e);
+  expect(error).toBeDefined();
+  return JSON.parse((error as Error).message);
+}
 
 async function buildVerifier(clientId = "did:key:zDnaeagvW2eDWc2yVw7B98ovcJ8jddn7T9Mh3y5Vikys6y4kX") {
   const kms = new InMemKms();
