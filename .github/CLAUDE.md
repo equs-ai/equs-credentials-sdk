@@ -298,38 +298,21 @@ not preserve, and turns a soft cache miss into a hard failure on re-run.
   report and a plain `cargo audit` runs after it to fail the pipeline.
   `release_artifacts_job` keeps its `|| true` — it renders `AUDIT.auto.out` for
   a tag build and was never a gate.
-- The gate can only be green because `.cargo/audit.toml` allowlists three
-  advisory IDs, which no lockfile change can reach. `cargo audit` reads that
-  file from the project root, so local runs and both pipelines share one list.
-  Only `vulnerability` is denied, which is cargo-audit's default; the 24
-  `unmaintained`, `unsound` and `yanked` warnings are reported and do not gate.
-  - RUSTSEC-2023-0071, `rsa` 0.6.1 and 0.9.10 — the Marvin timing attack.
-    Patched only in 0.10.0. 0.6.1 is reached through `ssi-jwk` (under `ssi`,
-    and `isomdl` → `equs-oid4vci`); 0.9.10 through `openidconnect` and
-    `equs-test-fixtures`. It drops out only when those move to `rsa` 0.10.
-  - RUSTSEC-2026-0387, `crypto-bigint` 0.3.2 and 0.5.5 — timing variability
-    in operations meant to be constant-time. Patched only in 0.7.6. 0.5.5 is
-    pinned by `elliptic-curve` 0.13, under `p256`, `p384`, `k256`, `ecdsa`,
-    `askar-crypto`, `isomdl` and `zkryptium`; 0.3.2 comes through `rsa` 0.6.1.
-    It drops out only when that stack moves to `elliptic-curve` 0.14.
-  - RUSTSEC-2026-0620, `curve25519-dalek` 4.1.3 — wrong scalar
-    multiplication on the AVX-512 backend. Patched only in 5.1.0. 4.1.3
-    selects that backend only on nightly, and every build here uses stable.
-    Pinned by `askar-crypto` 0.3, `crypto_box` 0.9, `ed25519-dalek` 2 and
-    `x25519-dalek` 2. It drops out only when those move to
-    `curve25519-dalek` 5.
-  Findings a lockfile bump can reach are bumped rather than allowlisted: `h2`
-  0.4.19, `quinn-proto` 0.11.19, `ctutils` 0.4.6, `rustls-webpki` 0.103.16,
-  `webpki-roots` and `webpki-root-certs` 1.0.10, and `rustls` 0.23.45.
-  `rustls` needed `cargo update --precise`; a plain update stops at 0.23.43.
-  `zip` 9 needed `equs-one-core` 0.1.2, which builds it without `lzma`.
-  `libsqlite3-sys` 0.40 comes through the askar fork's `sqlx` 0.9, and needed
-  `cargo update -p`, since `sqlx` 0.9 still accepts the affected 0.30.
-  `cookie` stays out of the lockfile only while no demo enables `actix-web`'s
-  `cookies` feature. `h2` 0.3 stays out of the lockfile only while nothing enables an `http2`
-  feature that pulls it: the SDK's `hyper` 0.14 (DIDComm HTTP transport)
-  takes `server`, `http1`, `tcp` and `runtime` rather than `full`, and the
-  demos take `actix-web` without default features.
+- `.cargo/audit.toml` is the allowlist. `cargo audit` reads it from the project
+  root, so local runs and both pipelines share one list. Only `vulnerability`
+  is denied, which is cargo-audit's default; `unmaintained`, `unsound` and
+  `yanked` warnings are reported and do not gate.
+- A finding is fixed rather than allowlisted whenever a fix is reachable: a
+  lockfile bump (`cargo update -p`, with `--precise` when a plain update stops
+  short), a newer release or fork of the dependency that pins the affected
+  crate, or dropping the feature that pulls it in. An ID goes on the allowlist
+  only when no dependency in the tree accepts a patched version, and comes off
+  in the change that makes the fix reachable. The reason for each entry is in
+  the pull request that adds it, and `cargo tree -i <crate>` shows what pins it.
+- Dependencies take the narrowest feature set that works — the demos take
+  `actix-web` without default features, and the SDK's `hyper` takes named
+  features rather than `full` — because optional features pull in crates that
+  carry advisories of their own.
 - `publish-crate.yml` does not call `_job.yml`. A reusable workflow reaches a
   secret only through a declared `secrets:` input or `secrets: inherit`, and
   adding the registry token to the job that runs 21 of the 25 CI jobs would
