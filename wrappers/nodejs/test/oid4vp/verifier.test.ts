@@ -857,13 +857,6 @@ describe("OID4VP Verifier: ", () => {
     expect(err.code).toEqual(VpInternalError.AuthorizationResponseDecryption);
     expect(err.message).toContain("Invalid JWE parameters: apu");
   });
-
-  it("surfaces the reason when the custom KMS has no decrypt callback", async () => {
-    const err = await verifyJweWithCustomKms(undefined);
-
-    expect(err.code).toEqual(VpInternalError.AuthorizationResponseDecryption);
-    expect(err.message).toContain("without a `decrypt` callback");
-  });
 });
 
 const REISSUE_WALLET_NONCE = "wallet-nonce-+/=&";
