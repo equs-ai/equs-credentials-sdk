@@ -110,13 +110,15 @@ val authRequestWithFakeConstraints = AuthorizationRequest(
 )
 val TRANSACTION_DATA: String =
     Fixtures.base64Url("""{"type":"type1","credential_ids":["Identity-1"],"transaction_data_hashes_alg":["sha-256"]}""")
-val AUTH_REQUEST_JWT: String by lazy {
+val AUTH_REQUEST_JWT: String by lazy { authRequestJwt() }
+val AUTH_REQUEST_JWT_WITH_WALLET_NONCE: String by lazy { authRequestJwt(",\"wallet_nonce\":\"some_nonce\"") }
+
+fun authRequestJwt(extraClaims: String = ""): String =
     fixtureJws(
         """{"alg":"ES256","kid":"${fixtureDidKeyUrl(FixtureKey.VERIFIER)}","typ":"application/oauth-authz-req+jwt"}""",
-        """{"response_type":"vp_token","state":"1d8b0d93-86e8-4135-87d4-524bb0500bf3","transaction_data":["$TRANSACTION_DATA"],"response_mode":"direct_post","nonce":"F3vbCyXV4Bkj-RConeiG1iKdA5XuaEHHaycOICINu2M","client_metadata":{"vp_formats_supported":{"dc+sd-jwt":{"sd-jwt_alg_values":["EdDSA","ES256"],"kb-jwt_alg_values":["EdDSA","ES256"]}},"jwks":{"keys":[{"use":"enc","alg":"ES256","kid":"5QsdgXUGuH:P256:","kty":"EC","crv":"P-256","x":"Cb_uJhiPN7H9KXdQN4PQN0uWC6LmEwIz4j03wX1rBAw","y":"yEZ8-uX5hGhCuN9NrIz4ShNH0T1y4fQts5siiCH0Q7w"}]},"encrypted_response_enc_values_supported":["A128GCM","A128CBC-HS256"],"subject_syntax_types_supported":["did:key"]},"client_id":"$VERIFIER_CLIENT_ID","presentation_definition":{"id":"1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed","input_descriptors":[{"id":"Identity-1","constraints":{"fields":[{"path":["$.vct"],"filter":{"type":"string","const":"https://credentials.example.com/identity_credential"},"predicate":null,"intent_to_retain":false},{"path":["$.name"],"optional":true,"predicate":null,"intent_to_retain":false}]},"name":"Identity VC","purpose":"We want an identity","format":{"dc+sd-jwt":{"sd-jwt_alg_values":["ES256","EdDSA"],"kb-jwt_alg_values":["ES256","EdDSA"]}}}]},"response_uri":"http://localhost:9001/response"}""",
+        """{"response_type":"vp_token","state":"1d8b0d93-86e8-4135-87d4-524bb0500bf3","transaction_data":["$TRANSACTION_DATA"],"response_mode":"direct_post","nonce":"F3vbCyXV4Bkj-RConeiG1iKdA5XuaEHHaycOICINu2M","client_metadata":{"vp_formats_supported":{"dc+sd-jwt":{"sd-jwt_alg_values":["EdDSA","ES256"],"kb-jwt_alg_values":["EdDSA","ES256"]}},"jwks":{"keys":[{"use":"enc","alg":"ES256","kid":"5QsdgXUGuH:P256:","kty":"EC","crv":"P-256","x":"Cb_uJhiPN7H9KXdQN4PQN0uWC6LmEwIz4j03wX1rBAw","y":"yEZ8-uX5hGhCuN9NrIz4ShNH0T1y4fQts5siiCH0Q7w"}]},"encrypted_response_enc_values_supported":["A128GCM","A128CBC-HS256"],"subject_syntax_types_supported":["did:key"]},"client_id":"$VERIFIER_CLIENT_ID","presentation_definition":{"id":"1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed","input_descriptors":[{"id":"Identity-1","constraints":{"fields":[{"path":["$.vct"],"filter":{"type":"string","const":"https://credentials.example.com/identity_credential"},"predicate":null,"intent_to_retain":false},{"path":["$.name"],"optional":true,"predicate":null,"intent_to_retain":false}]},"name":"Identity VC","purpose":"We want an identity","format":{"dc+sd-jwt":{"sd-jwt_alg_values":["ES256","EdDSA"],"kb-jwt_alg_values":["ES256","EdDSA"]}}}]},"response_uri":"http://localhost:9001/response"$extraClaims}""",
         FixtureKey.VERIFIER,
     )
-}
 val VC: String by lazy {
     fixtureSdJwt(
         """{"typ":"dc+sd-jwt","alg":"ES256","kid":"${fixtureDidKeyUrl(FixtureKey.ISSUER)}"}""",
@@ -722,7 +724,7 @@ class HolderVPTest {
         mockServer.enqueue(
             MockResponse()
                 .setResponseCode(200)
-                .setBody(AUTH_REQUEST_JWT)
+                .setBody(AUTH_REQUEST_JWT_WITH_WALLET_NONCE)
                 .setHeader("content-type", "application/oauth-authz-req+jwt")
         )
         holder.getAuthorizationRequest("openid4vp://?client_id=$VERIFIER_CLIENT_ID&request_uri_method=post&request_uri=http://localhost:9002/request")

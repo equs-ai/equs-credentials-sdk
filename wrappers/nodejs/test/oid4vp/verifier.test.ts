@@ -29,6 +29,8 @@ import {
   WalletMetadata,
   FixtureKey,
   fixtureDidKey,
+  HttpMethodForAuth,
+  VpInternalError,
 } from "../../";
 import {
   AUTH_RESPONSE_JWE,
