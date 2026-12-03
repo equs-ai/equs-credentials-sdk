@@ -398,7 +398,8 @@ impl JweDecrypt<JsKeyHandle> for JsKms {
                 details: "JsKms was constructed without a `decrypt` callback; JWE decryption is unavailable".to_string(),
             }
             .build())
-            .context(jwe::CryptoSnafu);
+            .context(kms::CryptoSnafu)
+            .context(jwe::KmsSnafu);
         };
 
         js_decrypt_jwe(decrypt_js_func, jwe)
@@ -409,7 +410,8 @@ impl JweDecrypt<JsKeyHandle> for JsKms {
                 }
                 .build()
             })
-            .context(jwe::CryptoSnafu)
+            .context(kms::CryptoSnafu)
+            .context(jwe::KmsSnafu)
     }
 }
 
