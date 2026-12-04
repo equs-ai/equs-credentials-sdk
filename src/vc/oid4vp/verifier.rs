@@ -2018,7 +2018,6 @@ mod tests {
         );
     }
 
-    // TODO: Validations will be implemented as part of the ASDK-98 task
     #[rstest]
     #[case::empty_id(presentation_definition_with_empty_id())]
     #[case::empty_descriptors(presentation_definition_with_empty_descriptors())]
