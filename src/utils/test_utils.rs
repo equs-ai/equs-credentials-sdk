@@ -247,7 +247,7 @@ pub fn mdl_iaca(key: &JWK) -> String {
     )
 }
 
-/// IACA certificate, a DS certificate (`CN=Test DS, C=US`) it issued, and the DS key.
+/// IACA certificate, a DS certificate (`CN=Test DS, C=US`, mdoc DS EKU) it issued, and the DS key.
 pub fn mdl_chain() -> (String, String, JWK) {
     let iaca_key = JWK::generate_p256();
     let iaca = mdl_iaca(&iaca_key);
@@ -256,10 +256,32 @@ pub fn mdl_chain() -> (String, String, JWK) {
         &serde_json::json!({
             "subject": [["CN", "Test DS"], ["C", "US"]],
             "not_before": "2026-01-01", "not_after": "2046-01-01",
-            "key_usages": ["digital_signature"], "authority_key_identifier": true
+            "key_usages": ["digital_signature"], "extended_key_usages": ["mdl_ds"],
+            "authority_key_identifier": true
         }),
         &ds_key,
         Some((&iaca, &iaca_key)),
     );
     (iaca, ds, ds_key)
+}
+
+/// Re-signs the Key Binding JWT of the SD-JWT presentation `vp` with `iat` set to now plus
+/// `iat_offset_secs`, keeping its other claims.
+pub async fn with_kb_jwt_iat(vp: &str, iat_offset_secs: i64, holder: &impl Signer) -> String {
+    let (sd_jwt, kb_jwt) = vp.rsplit_once('~').unwrap();
+    let mut parts = kb_jwt.split('.');
+    let header = parts.next().unwrap();
+    let mut claims: serde_json::Map<String, Value> =
+        serde_json::from_slice(&crate::utils::b64::decode(parts.next().unwrap()).unwrap()).unwrap();
+    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    claims.insert("iat".to_string(), (now + iat_offset_secs).into());
+    let signing_input = format!(
+        "{header}.{}",
+        crate::utils::b64::encode(&serde_json::to_vec(&claims).unwrap())
+    );
+    let signature = holder.sign(signing_input.as_bytes()).await.unwrap();
+    format!(
+        "{sd_jwt}~{signing_input}.{}",
+        crate::utils::b64::encode(&signature)
+    )
 }

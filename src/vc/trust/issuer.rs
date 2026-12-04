@@ -1140,6 +1140,7 @@ mod tests {
             let service = VerifierService::new("verifier", Default::default())
                 .with_verification_params(VerificationParams {
                     trusted_certs: Some(anchors(&pems)),
+                    kb_iat_window: None,
                     issuer_trust: Some(IssuerTrustConfig {
                         mode,
                         anchors: trust_anchors.clone(),
@@ -1211,6 +1212,7 @@ mod tests {
             let service = VerifierService::new("verifier", Default::default())
                 .with_verification_params(VerificationParams {
                     trusted_certs: Some(anchors(&[test_root_ca()])),
+                    kb_iat_window: None,
                     issuer_trust: None,
                 });
 
@@ -1610,7 +1612,7 @@ mod tests {
                 &header,
                 &serde_json::json!({
                     "vct": vct,
-                    "iss": "https://localhost.emobix.co.uk:9443/test/a/asdk-vci-verifier-test-asdk-598",
+                    "iss": "https://localhost.emobix.co.uk:9443/test/a/vci-verifier-test",
                     "cnf": { "jwk": keys.holder.to_public() },
                     "exp": now + 3600,
                     "iat": now - 60

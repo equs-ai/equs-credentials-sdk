@@ -67,6 +67,7 @@ pub type HashAlgorithm = openid4vp::core::authorization_request::parameters::Has
 pub type ExpectedOrigins = openid4vp::core::authorization_request::parameters::ExpectedOrigins;
 pub type VerifierInfo = openid4vp::core::authorization_request::parameters::VerifierInfo;
 pub type VerifierInfoEntry = openid4vp::core::authorization_request::parameters::VerifierInfoEntry;
+pub type VerifierInfoData = openid4vp::core::authorization_request::parameters::VerifierInfoData;
 
 use crate::utils::b64::get_hash_and_base64;
 use crate::vc::oid4vp::Error::Protocol;
@@ -202,6 +203,8 @@ pub enum PresentationResult {
 /// `response_uri` URI to send the response.
 /// `state` - may be used by a verifier to link requests and responses
 /// `transaction_data` - Array of strings, where each string is a base64url encoded JSON object that contains a typed parameter set with details about the transaction that the Verifier is requesting the End-User to authorize.
+/// `verifier_info` - Attestations about the Verifier, passed through unverified: the SDK checks only their shape.
+/// Verify their signature and binding before using them, even only to display them (OID4VP 1.0 §5.1).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ResolvedAuthRequest {
     pub client_id: ClientId,
@@ -217,6 +220,9 @@ pub struct ResolvedAuthRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub transaction_data: Option<Vec<TransactionDataItem>>,
     pub expected_origins: Option<Vec<String>>,
+    // https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-5.1-2.12.1
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub verifier_info: Option<Vec<VerifierInfoEntry>>,
 }
 
 /// An `OID4VP` response configuration of authorization request object.
@@ -540,6 +546,33 @@ pub trait Verifier: WasmNotSend + WasmNotSync {
         session: &PresentationSession,
         verification_metadata: &CredentialVerificationMetadata,
     ) -> Result<VerifiedPresentationResponse, Error>;
+
+    /// Re-signs a stored Request Object with `changes` set and every other claim kept, for a
+    /// Request URI the Wallet fetched by POST (OpenID4VP 1.0 §5.10).
+    ///
+    /// The stored object must verify under this Verifier's key and carry its `client_id` and
+    /// `kid` / `x5c`. The DID document is not resolved.
+    ///
+    /// # Errors
+    ///
+    /// * [InternalError::KMS] - if the signing key cannot be loaded.
+    /// * [InternalError::RequestObjectReissue] - if nothing changes or the stored object does not
+    ///   match this Verifier.
+    /// * [InternalError::Oid4VpLib] - if signing fails.
+    async fn reissue_authorization_request(
+        &self,
+        stored_jwt: &str,
+        changes: AuthorizationRequestChanges,
+    ) -> Result<String, Error>;
+}
+
+/// The claims [`Verifier::reissue_authorization_request`] sets. An empty value counts as absent.
+#[derive(Debug, Clone, Default)]
+pub struct AuthorizationRequestChanges {
+    /// Set as `wallet_nonce`.
+    pub wallet_nonce: Option<String>,
+    /// Set as `aud`.
+    pub audience: Option<String>,
 }
 
 #[derive(Debug, Clone)]

@@ -172,21 +172,35 @@ export const AUTH_REQUEST: CommonAuthorizationRequest = {
   ],
 };
 
+const AUTH_REQUEST_JWT_HEADER = JSON.stringify({
+  alg: "ES256",
+  kid: fixtureDidKeyUrl(FixtureKey.Verifier),
+  typ: "application/oauth-authz-req+jwt",
+});
+
+const AUTH_REQUEST_JWT_PAYLOAD = {
+  response_type: "vp_token",
+  state: STATE,
+  transaction_data: AUTH_REQUEST.transaction_data.map((item) =>
+    Buffer.from(JSON.stringify(item)).toString("base64url"),
+  ),
+  response_mode: "direct_post",
+  nonce: AUTH_REQUEST.nonce,
+  client_metadata: AUTH_REQUEST.client_metadata,
+  client_id: CLIENT_ID,
+  presentation_definition: PRESENTATION_DEFINITION,
+  response_uri: AUTH_REQUEST.response_uri,
+};
+
 export const AUTH_REQUEST_JWT = fixtureJws(
-  JSON.stringify({ alg: "ES256", kid: fixtureDidKeyUrl(FixtureKey.Verifier), typ: "application/oauth-authz-req+jwt" }),
-  JSON.stringify({
-    response_type: "vp_token",
-    state: STATE,
-    transaction_data: AUTH_REQUEST.transaction_data.map((item) =>
-      Buffer.from(JSON.stringify(item)).toString("base64url"),
-    ),
-    response_mode: "direct_post",
-    nonce: AUTH_REQUEST.nonce,
-    client_metadata: AUTH_REQUEST.client_metadata,
-    client_id: CLIENT_ID,
-    presentation_definition: PRESENTATION_DEFINITION,
-    response_uri: AUTH_REQUEST.response_uri,
-  }),
+  AUTH_REQUEST_JWT_HEADER,
+  JSON.stringify(AUTH_REQUEST_JWT_PAYLOAD),
+  FixtureKey.Verifier,
+);
+
+export const AUTH_REQUEST_JWT_WITH_WALLET_NONCE = fixtureJws(
+  AUTH_REQUEST_JWT_HEADER,
+  JSON.stringify({ ...AUTH_REQUEST_JWT_PAYLOAD, wallet_nonce: "some_nonce" }),
   FixtureKey.Verifier,
 );
 

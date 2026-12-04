@@ -10,9 +10,10 @@ use equs_sdk::inmem::kms::LocalKms;
 use equs_sdk::inmem::vault::InMemVault;
 use equs_sdk::vault::Vault;
 use equs_sdk::vc::oid4vp::{
-    AuthResponseOptions, AuthorizationRequestMetadata, AuthorizationResponse,
-    AuthorizationResponseMetadata, ClientId, ClientMetadata, CredentialVerificationMetadata,
-    IdTokenMetadata, PassAuthRequestObject, ResolvedPresentationQuery, ResponseMode, ResponseType,
+    AuthResponseOptions, AuthorizationRequestChanges, AuthorizationRequestMetadata,
+    AuthorizationResponse, AuthorizationResponseMetadata, ClientId, ClientMetadata,
+    CredentialVerificationMetadata, IdTokenMetadata, PassAuthRequestObject,
+    ResolvedPresentationQuery, ResponseMode, ResponseType,
 };
 use equs_sdk::vc::oid4vp::{AuthorizationResponseObject, Holder};
 use equs_sdk::vc::oid4vp::{HolderBuilder, PresentationSession};
@@ -25,6 +26,7 @@ use openid4vp::core::authorization_request::parameters::HttpMethodForAuth;
 use rstest::rstest;
 use serde_json::{Value, json};
 use std::collections::HashMap;
+use std::sync::Arc;
 use url::Url;
 
 use crate::utils::fixtures::find_vcs_to_present;
@@ -315,19 +317,30 @@ fn prepare_http_client_for_holder(
     http_method_for_auth: Method,
 ) -> impl HttpClient {
     let mut http_client = HttpClientEmulator::new();
+    let verifier = Arc::new(verifier);
+    let request_verifier = Arc::clone(&verifier);
 
     http_client.add_handler(
         Url::parse(VERIFIER_URL).unwrap().join("/request").unwrap(),
         Box::new(move |req| {
             assert_eq!(req.method(), http_method_for_auth);
-            if http_method_for_auth == Method::POST {
-                assert!(
-                    String::from_utf8(req.body().to_owned())
-                        .unwrap()
-                        .contains(NONCE)
-                );
-            }
-            let mut resp = HttpResponse::new(Vec::from(request_object_jwt.to_owned()));
+            let request_object_jwt = if http_method_for_auth == Method::POST {
+                let form: HashMap<String, String> =
+                    serde_urlencoded::from_bytes(req.body()).unwrap();
+                let wallet_nonce = form.get("wallet_nonce").cloned();
+                assert_eq!(wallet_nonce.as_deref(), Some(NONCE));
+                executor::block_on(request_verifier.reissue_authorization_request(
+                    &request_object_jwt,
+                    AuthorizationRequestChanges {
+                        wallet_nonce,
+                        audience: None,
+                    },
+                ))
+                .unwrap()
+            } else {
+                request_object_jwt.to_owned()
+            };
+            let mut resp = HttpResponse::new(Vec::from(request_object_jwt));
             resp.headers_mut()
                 .insert(CONTENT_TYPE, HeaderValue::from_static("text/plain"));
 
