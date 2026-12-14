@@ -50,6 +50,8 @@ export class OID4VPHolder {
       state: authRequest.state,
       ...query,
       transaction_data: authRequest.transaction_data,
+      expected_origins: authRequest.expected_origins,
+      verifier_info: authRequest.verifier_info,
     });
   }
 

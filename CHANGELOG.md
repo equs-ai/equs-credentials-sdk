@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.1
+
+### Fixes
+
+- Node: `OID4VPHolder.getAuthorizationRequest` returns `verifier_info` and `expected_origins` (#51)
+- `serde_json` 1.0.157 and `p521` 0.14.1 clear RUSTSEC-2026-0649, -0650, -0659 and -0662 (#52)
+
 ## 1.5.0
 
 ### Breaking changes
