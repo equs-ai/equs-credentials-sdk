@@ -203,7 +203,7 @@ export const VERIFIER_INFO = [
   {
     format: "registration_cert",
     data: fixtureJws(
-      JSON.stringify({ alg: "ES256", typ: "rc-rp+jwt" }),
+      JSON.stringify({ alg: "ES256", typ: "rc-wrp+jwt" }),
       JSON.stringify({ sub: CLIENT_ID }),
       FixtureKey.Verifier,
     ),
