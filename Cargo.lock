@@ -3185,9 +3185,9 @@ dependencies = [
 
 [[package]]
 name = "equs-one-core"
-version = "0.2.4"
+version = "0.2.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cd5f1d1192acc9b9565a8bd9db6e7037c04b44dd04c64e8100f1faee09dfa821"
+checksum = "5d7dc62e205641bf089bb12a6f2c6ae073998f7c9e1abe0af254c2f443b7c704"
 dependencies = [
  "aes-gcm",
  "anyhow",
