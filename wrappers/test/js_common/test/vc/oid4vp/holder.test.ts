@@ -31,11 +31,13 @@ import {
   AUTH_REQUEST_WITH_FAKE_VCT,
   AUTH_REQUEST_JWT,
   AUTH_REQUEST_JWT_WITH_WALLET_NONCE,
+  AUTH_REQUEST_JWT_WITH_VERIFIER_INFO,
   AUTH_REQUEST_WITH_DIRECT_POST_JWT,
   PRESENTATION_SUBMISSION,
   STATE,
   VC,
   VC_TYPE,
+  VERIFIER_INFO,
   VC_WITH_STATUS,
   AUTH_REQUEST_WITH_FAKE_CONSTRAINTS,
   STATUS_LIST_JWT,
@@ -126,6 +128,26 @@ describe("OID4VP Holder: ", () => {
         transaction_data_hashes_alg: ["sha-256", "sha-512"],
       },
     ]);
+  });
+
+  it("resolve authorization request with verifier info", async () => {
+    await mockServer
+      .forGet("/request")
+      .thenReply(200, AUTH_REQUEST_JWT_WITH_VERIFIER_INFO, { "content-type": "application/oauth-authz-req+jwt" });
+
+    const authorizationRequest = await holder.getAuthorizationRequest(REQUEST_URI);
+
+    expect(authorizationRequest.getAuthRequest().verifier_info).toEqual(VERIFIER_INFO);
+  });
+
+  it("resolve authorization request without verifier info", async () => {
+    await mockServer
+      .forGet("/request")
+      .thenReply(200, AUTH_REQUEST_JWT, { "content-type": "application/oauth-authz-req+jwt" });
+
+    const authorizationRequest = await holder.getAuthorizationRequest(REQUEST_URI);
+
+    expect(authorizationRequest.getAuthRequest().verifier_info ?? null).toBeNull();
   });
 
   it("check mock nonce handler passed properly", async () => {

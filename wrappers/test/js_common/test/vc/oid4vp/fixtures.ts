@@ -198,6 +198,24 @@ export const AUTH_REQUEST_JWT = fixtureJws(
   FixtureKey.Verifier,
 );
 
+export const VERIFIER_INFO = [
+  { format: "dtk_agent_info", data: { name: "EQUS Shop agent", platform: "claude.ai" } },
+  {
+    format: "registration_cert",
+    data: fixtureJws(
+      JSON.stringify({ alg: "ES256", typ: "rc-wrp+jwt" }),
+      JSON.stringify({ sub: CLIENT_ID }),
+      FixtureKey.Verifier,
+    ),
+  },
+];
+
+export const AUTH_REQUEST_JWT_WITH_VERIFIER_INFO = fixtureJws(
+  AUTH_REQUEST_JWT_HEADER,
+  JSON.stringify({ ...AUTH_REQUEST_JWT_PAYLOAD, verifier_info: VERIFIER_INFO }),
+  FixtureKey.Verifier,
+);
+
 export const AUTH_REQUEST_JWT_WITH_WALLET_NONCE = fixtureJws(
   AUTH_REQUEST_JWT_HEADER,
   JSON.stringify({ ...AUTH_REQUEST_JWT_PAYLOAD, wallet_nonce: "some_nonce" }),
